@@ -1,0 +1,3 @@
+ytd-rich-item-renderer {
+    margin-left : calc(var(--ytd-rich-grid-item-margin) / 2 ) !important;
+}
