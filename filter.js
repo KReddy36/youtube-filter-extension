@@ -1,3 +1,18 @@
+startup()
+async function startup() {
+  let tab = await chrome.tabs.query({active:true});
+  let title = await chrome.action.getTitle({tabId : tab[0].id});
+  if (title == "Youtube Length Filter") {
+    title = "";
+  }
+  if (title.includes("LY")) {
+    document.getElementById("learnButton").innerText = "Disable Learning";
+  }
+  else {
+    document.getElementById("learnButton").innerText = "Enable Learning";
+  }
+}
+
 document.getElementById("filterButton").addEventListener("click", async () => {
   let tab = await chrome.tabs.query({active:true});
   if (tab[0].url != null) {
@@ -95,12 +110,39 @@ function activateFiltering(maxLength) {
 document.getElementById("learnButton").addEventListener("click", async () => {
   let tab = await chrome.tabs.query({active:true});
   if (tab[0].url != null) {
-    if (tab[0].url.slice(0,23)  == "https://www.youtube.com") { 
+    if (tab[0].url.slice(0,23)  == "https://www.youtube.com") {
+      let title = await chrome.action.getTitle({tabId : tab[0].id});
 
-      await chrome.scripting.executeScript({
-        func : activateLearning,
-        target : { tabId: tab[0].id }
-      });
+      if (!title.includes("LY")) {
+        if (title.includes("BY")) {
+          title = "BY";
+        }
+        else {
+          title = "";
+        }
+        chrome.action.setTitle({title : title + "LY", tabId : tab[0].id});
+        document.getElementById("learnButton").innerText = "Disable Learning";
+
+        await chrome.scripting.executeScript({
+          func : activateLearning,
+          target : { tabId: tab[0].id }
+        });
+      }
+      else {
+        if (title.includes("BY")) {
+          title = "BY";
+        }
+        else {
+          title = "";
+        }
+        chrome.action.setTitle({title : title + "LN", tabId : tab[0].id});
+        document.getElementById("learnButton").innerText = "Enable Learning";
+
+        await chrome.scripting.executeScript({
+          func : disableLearning,
+          target : { tabId: tab[0].id }
+        });
+      }
     }
   }
 });
@@ -167,6 +209,14 @@ function activateLearning() {
   }
 }
 
+function disableLearning() {
+  ids = document.getElementsByClassName("yt_extension_learning_id");
+  for (let i=0; i<ids.length; i++) {
+    console.log(ids[i].innerText);
+    clearInterval(ids[i].innerText);
+  }
+}
+
 document.getElementById("clearButton").addEventListener("click", async () => {
   let tab = await chrome.tabs.query({active:true});
   if (tab[0].url != null) {
@@ -181,12 +231,10 @@ document.getElementById("modelButton").addEventListener("click", async () => {
   if (tab[0].url != null) {
     if (tab[0].url.slice(0,23)  == "https://www.youtube.com") {
 
-      let color = await chrome.action.getBadgeBackgroundColor({tabId : tab[0].id});
-      color = color.toString();
+      let title = await chrome.action.getTitle({tabId : tab[0].id});
 
-      if (color != [255, 0, 0, 100]) {
-        chrome.action.setBadgeBackgroundColor({color : [255, 0, 0, 100], tabId : tab[0].id});
-        chrome.action.setBadgeText({text : ".", tabId : tab[0].id});
+      if (!title.includes("BY")) {
+        chrome.action.setTitle({title : title+"BY", tabId : tab[0].id});
 
         await chrome.scripting.executeScript({
           files : ["tf-core.js","tf-converter.js","tf-backend-webgl.js","tf-layers.js"],
@@ -194,12 +242,15 @@ document.getElementById("modelButton").addEventListener("click", async () => {
         });
       }
 
+      document.getElementById("modelButton").innerText = "Working..."
+
       await chrome.scripting.executeScript({
         func : createModel,
         target : { tabId: tab[0].id }
       },
       (injectionResults) => {
-        document.getElementById("filterInput").value = injectionResults[0].result;
+        document.getElementById("filterInput").value = injectionResults[0].result;   
+        document.getElementById("modelButton").innerText = "Predict Length"
       }
       );
 
@@ -240,6 +291,19 @@ async function createModel(){
   length = parseInt(length[0].toString().slice(0,3));
   return(length);
 }
+
+document.getElementById("devButton").addEventListener("click", async () => {
+  let tab = await chrome.tabs.query({active:true});
+  if (tab[0].url != null) {
+    if (tab[0].url.slice(0,23)  == "https://www.youtube.com") {
+      let hidden = Array.from(document.getElementsByClassName("hidden"));
+      hidden.forEach((element) => {
+        element.style.display = "inherit";
+      });
+      document.querySelector("body").style.height = "190px";
+    }
+  }
+});
 
 document.getElementById("testButton").addEventListener("click", async () => {
   let tab = await chrome.tabs.query({active:true});
@@ -322,13 +386,8 @@ document.getElementById("printButton").addEventListener("click", async () => {
   }
 });
 
-//also disables learning, add that to the learning button
-
 async function logInfo() {
   console.log(await chrome.storage.local.get(["inputs","lengths"]));
-  ids = document.getElementsByClassName("yt_extension_learning_id");
-  console.log(ids[ids.length-1].innerText);
-  clearInterval(ids[ids.length-1].innerText);
 }
 
 /*TEST DATA
