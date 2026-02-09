@@ -6,10 +6,10 @@ async function startup() {
     title = "";
   }
   if (title.includes("LY")) {
-    document.getElementById("learnButton").innerText = "Disable Learning";
+    document.getElementById("learnButton").innerHTML = "Disable Learning \n <img class=\"icon\" src=\"pencil.png\">";
   }
   else {
-    document.getElementById("learnButton").innerText = "Enable Learning";
+    document.getElementById("learnButton").innerHTML = "Enable Learning \n <img class=\"icon\" src=\"pencil.png\">";
   }
 }
 
@@ -121,7 +121,7 @@ document.getElementById("learnButton").addEventListener("click", async () => {
           title = "";
         }
         chrome.action.setTitle({title : title + "LY", tabId : tab[0].id});
-        document.getElementById("learnButton").innerText = "Disable Learning";
+        document.getElementById("learnButton").innerHTML = "Disable Learning \n <img class=\"icon\" src=\"pencil.png\">";
 
         await chrome.scripting.executeScript({
           func : activateLearning,
@@ -136,7 +136,7 @@ document.getElementById("learnButton").addEventListener("click", async () => {
           title = "";
         }
         chrome.action.setTitle({title : title + "LN", tabId : tab[0].id});
-        document.getElementById("learnButton").innerText = "Enable Learning";
+        document.getElementById("learnButton").innerHTML = "Enable Learning \n <img class=\"icon\" src=\"pencil.png\">";
 
         await chrome.scripting.executeScript({
           func : disableLearning,
@@ -242,7 +242,7 @@ document.getElementById("modelButton").addEventListener("click", async () => {
         });
       }
 
-      document.getElementById("modelButton").innerText = "Working..."
+      document.getElementById("modelButton").innerHTML = "Working... \n <img class=\"icon\" src=\"twinkle.png\">"
 
       await chrome.scripting.executeScript({
         func : createModel,
@@ -250,7 +250,7 @@ document.getElementById("modelButton").addEventListener("click", async () => {
       },
       (injectionResults) => {
         document.getElementById("filterInput").value = injectionResults[0].result;   
-        document.getElementById("modelButton").innerText = "Predict Length"
+        document.getElementById("modelButton").innerHTML = "Predict Length \n <img class=\"icon\" src=\"twinkle.png\">";
       }
       );
 
@@ -292,6 +292,26 @@ async function createModel(){
   return(length);
 }
 
+document.getElementById("largeButton").addEventListener("click", async() => {
+  let tab = await chrome.tabs.query({active:true});
+  if (tab[0].url != null) {
+    if (tab[0].url.slice(0,23)  == "https://www.youtube.com") {
+      document.querySelector("body").style.width = "240px";
+      document.getElementById("largeButton").innerHTML="";
+      let icons = document.querySelectorAll(".icon");
+      icons.forEach((icon) => {
+        icon.style.top= "20%";
+        icon.style.right="";
+        icon.style.left="7px";
+        icon.style.height="60%";
+        if (icon.closest("button").id != "modelButton"){
+          icon.closest("button").style.textAlign = "right";
+        }
+      })
+    }
+  }
+});
+
 document.getElementById("devButton").addEventListener("click", async () => {
   let tab = await chrome.tabs.query({active:true});
   if (tab[0].url != null) {
@@ -300,7 +320,11 @@ document.getElementById("devButton").addEventListener("click", async () => {
       hidden.forEach((element) => {
         element.style.display = "inherit";
       });
-      document.querySelector("body").style.height = "190px";
+      document.querySelector("body").style.height = "240px";
+      let hide = Array.from(document.getElementsByClassName("hide"));
+      hide.forEach((element) => {
+        element.style.display = "none";
+      });
     }
   }
 });
